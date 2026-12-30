@@ -54,16 +54,16 @@ Best move for Red: col 3 (completes 4 in a row)
 
 ```sml
 val empty      : state
-val drop       : state -> int -> state option   (* NONE if column full *)
+val drop       : state -> int -> state option   (* NONE if column full/invalid or game over *)
 val legalCols  : state -> int list
-val height     : state -> int -> int
-val get        : state -> int -> int -> int     (* row col -> 0|Red|Yellow *)
+val height     : state -> int -> int            (* Subscript if no such column *)
+val get        : state -> int -> int -> int     (* row col -> 0|Red|Yellow; Subscript if off board *)
 val toMove     : state -> int
 val winner     : state -> int option
 val isDraw     : state -> bool
 val terminal   : state -> bool
 val toString   : state -> string
-val bestMove   : int -> state -> int option     (* depth -> best column *)
+val bestMove   : int -> state -> int option     (* depth -> best column; quickest win, slowest loss *)
 val Red : int   val Yellow : int
 val ROWS : int  val COLS : int
 ```
@@ -77,7 +77,7 @@ make example
 
 ## Tests
 
-**23 deterministic checks**: empty board, drop, full-column rejection, vertical/horizontal/diagonal wins, terminal detection, win-in-1 bestMove, toString.
+**43 deterministic checks**: empty board, drop, full-column rejection, no moves after a win, `get`/`height` bounds, vertical/horizontal/diagonal wins, terminal detection, win-in-1 bestMove, forced blocks and quickest wins at depths 2-5, toString.
 
 ## License
 

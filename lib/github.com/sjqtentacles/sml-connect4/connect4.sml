@@ -34,6 +34,8 @@ struct
     Array.sub (Array.sub (#masks st, p - 1), c)
 
   fun height (st : state) c =
+    if c < 0 orelse c >= COLS then raise Subscript
+    else
     let
       val m = Word.orb (Word.fromInt (colMask st Red c),
                         Word.fromInt (colMask st Yellow c))
@@ -43,6 +45,9 @@ struct
     in count m 0 end
 
   fun get (st : state) row col =
+    if row < 0 orelse row >= ROWS orelse col < 0 orelse col >= COLS
+    then raise Subscript
+    else
     let val bit = Word.<< (0w1, Word.fromInt row)
         val m0  = Word.fromInt (colMask st Red col)
         val m1  = Word.fromInt (colMask st Yellow col)
@@ -93,7 +98,8 @@ struct
     else List.filter (fn c => height st c < ROWS)
                      (List.tabulate (COLS, fn i => i))
 
-  fun drop (st : state) col =
+  (* drop without the game-over test; the search only plays legal moves *)
+  fun place (st : state) col =
     if col < 0 orelse col >= COLS then NONE
     else
       let val h = height st col
@@ -110,6 +116,10 @@ struct
                       }
             end
       end
+
+  (* a drawn board needs no test here: all its columns are full *)
+  fun drop (st : state) col =
+    if winner st <> NONE then NONE else place st col
 
   fun toString (st : state) =
     let
@@ -129,15 +139,23 @@ struct
       type state = { masks : int array array, turn : int, total : int }
       type move  = int
       fun hash (st : state) =
-        let val h = ref (#turn st)
+        (* low 30 bits only: fits every `int` and is the same for any word size *)
+        let val h = ref (Word.fromInt (#turn st))
         in  Array.app (fn col =>
-              Array.app (fn v => h := !h * 37 + v) col) (#masks st) ; !h
+              Array.app (fn v =>
+                h := Word.andb (!h * 0w37 + Word.fromInt v, 0wx3FFFFFFF)) col)
+              (#masks st) ; Word.toInt (!h)
         end
       fun moves (st : state) = legalCols st
-      fun apply (st : state) mv = valOf (drop st mv)
+      fun apply (st : state) mv = valOf (place st mv)
       fun terminal (st : state) = winner st <> NONE orelse isDraw st
+      (* The side to move has lost. An earlier loss scores lower, so the search
+         takes the quickest win and puts off a loss; |score| is in 1000..1035,
+         well inside the search window. *)
       fun eval (st : state) =
-        case winner st of SOME _ => ~1000000 | NONE => 0
+        case winner st of
+            SOME _ => ~(1000 + ROWS * COLS - #total st)
+          | NONE => 0
     end
     structure S = GameTreeSearch(C4G)
   in

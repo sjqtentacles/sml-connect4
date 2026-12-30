@@ -16,16 +16,21 @@ sig
 
   type state
   val empty   : state
-  val drop    : state -> int -> state option   (* NONE if column full *)
+  val drop    : state -> int -> state option   (* NONE if column full or out of
+                                                  range, or if the game is over *)
   val legalCols : state -> int list            (* non-full columns *)
-  val height  : state -> int -> int            (* filled rows in column c *)
-  val get     : state -> int -> int -> int     (* get row col: 0=empty,1=R,2=Y *)
+  val height  : state -> int -> int            (* filled rows in column c;
+                                                  Subscript if no such column *)
+  val get     : state -> int -> int -> int     (* get row col: 0=empty,1=R,2=Y;
+                                                  Subscript if off the board *)
   val toMove  : state -> int                   (* 1 = Red, 2 = Yellow *)
   val winner  : state -> int option
   val isDraw  : state -> bool
   val terminal : state -> bool
   val toString : state -> string
-  val bestMove : int -> state -> int option    (* bestMove depth state -> col *)
+  val bestMove : int -> state -> int option    (* bestMove depth state -> col;
+                                                  prefers the quickest win and
+                                                  the slowest loss it can see *)
   val Red    : int
   val Yellow : int
 end

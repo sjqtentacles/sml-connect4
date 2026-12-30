@@ -89,6 +89,38 @@ struct
       val bm = Connect4.bestMove 4 sw1
       val () = check "bestMove = col 3 (win)" (bm = SOME 3)
 
+      val () = section "bestMove takes the quickest win and delays a loss"
+      fun atDepth s col d =
+        check ("depth " ^ Int.toString d ^ " -> col " ^ Int.toString col)
+              (Connect4.bestMove d s = SOME col)
+      (* Yellow threatens row 4 of col 4: Red must block there even once the
+         search sees that the position is lost anyway *)
+      val sBlock = play (s0, [4,1,2,2,6,5,5,4,3,4,2,4])
+      val () = List.app (atDepth sBlock 4) [2, 3, 4, 5]
+      (* Yellow wins at once in col 2; a slower win in col 1 must not be chosen *)
+      val sQuick = play (s0, [3,2,3,0,0,2,4,3,0,2,1,6,4])
+      val () = List.app (atDepth sQuick 2) [1, 2, 3, 4, 5]
+      val () = check "col 2 does win at once"
+                 (Connect4.winner (play (sQuick, [2])) = SOME Connect4.Yellow)
+
+      val () = section "drop after the game is over"
+      val () = check "no drop after a win, any column"
+                 (List.all (fn c => not (isSome (Connect4.drop sv c)))
+                           (List.tabulate (Connect4.COLS, fn c => c)))
+      val () = check "drop still NONE for a bad column"
+                 (not (isSome (Connect4.drop s0 7)) andalso not (isSome (Connect4.drop s0 ~1)))
+
+      val () = section "get / height bounds"
+      fun subscript f = (ignore (f () : int); false) handle Subscript => true
+      val () = check "get col 7" (subscript (fn () => Connect4.get s0 0 7))
+      val () = check "get col -1" (subscript (fn () => Connect4.get s0 0 ~1))
+      val () = check "get row 6" (subscript (fn () => Connect4.get s0 6 0))
+      val () = check "get row 99" (subscript (fn () => Connect4.get s0 99 0))
+      val () = check "get row -1" (subscript (fn () => Connect4.get s0 ~1 0))
+      val () = check "height col 7" (subscript (fn () => Connect4.height s0 7))
+      val () = check "height col -1" (subscript (fn () => Connect4.height s0 ~1))
+      val () = checkInt "get top corner is on the board" (0, Connect4.get s0 5 6)
+
       val () = section "toString"
       val () = check "toString non-empty" (String.size (Connect4.toString s0) > 0)
       val () = check "toString has rows" (String.isSubstring "." (Connect4.toString s0))
